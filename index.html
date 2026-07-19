@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Day/Swing Trade Stock Scanner</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js" integrity="sha384-iU8HYtnGQ8Cy4zl7gbNMOhsDTTKX02BTXptVP/vqAWIaTfM7isw76iyZCsjL2eVi" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/gridjs@5.0.2/dist/gridjs.umd.js" integrity="sha384-/XXDzxe4FsGiAe50i/u9pY/Vy/uX654MHB1xoc1BJNnH1WXHhqHga9g3q5tF4gj7" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/gridjs@5.0.2/dist/theme/mermaid.min.css" integrity="sha384-jZvDSsmGB9oGGT/4l9bHXGoAv1OxvG/cFmSo0dZaSqmBgvQTKDBFAMftlXTmMbNW" crossorigin="anonymous">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f7f8fb; --panel:#ffffff; --border:#e3e6ec; --text:#1a1f2b; --sub:#6b7280;
+  --blue:#1f6feb; --blue-light:#eaf2ff;
+  --green:#16a34a; --green-light:#e9f9ef;
+  --red:#dc2626; --red-light:#fdecec;
+  --amber:#d97706; --amber-light:#fff6e6;
+  --gray:#6b7280; --gray-light:#f1f2f5;
+  --radius:10px;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font-size:14px; line-height:1.45;
+}
+.wrap{max-width:1280px;margin:0 auto;padding:20px 24px 60px;}
+h1{font-size:20px;margin:0 0 2px;}
+h2{font-size:15px;margin:0 0 10px;}
+h3{font-size:13px;margin:0 0 8px;color:var(--sub);text-transform:uppercase;letter-spacing:.04em;}
+.header{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:16px;}
+.sub{color:var(--sub);font-size:13px;}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;margin-bottom:16px;}
+.btn{
+  background:var(--blue);color:#fff;border:none;border-radius:8px;padding:9px 16px;
+  font-size:13px;font-weight:600;cursor:pointer;
+}
+.btn:hover{background:#1a5fc9;}
+.btn:disabled{background:#a9c3ea;cursor:not-allowed;}
+.btn.secondary{background:var(--gray-light);color:var(--text);border:1px solid var(--border);}
+.btn.secondary:hover{background:#e7e9ee;}
+.btn.small{padding:5px 10px;font-size:12px;border-radius:6px;}
+input[type=text],input[type=number]{
+  border:1px solid var(--border);border-radius:7px;padding:7px 9px;font-size:13px;
+  background:#fff;color:var(--text);
+}
+label{font-size:12px;color:var(--sub);display:block;margin-bottom:3px;}
+.controls{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;}
+.field{display:flex;flex-direction:column;gap:2px;}
+.checkfield{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text);}
+.checkfield input{margin:0;}
+.status-line{font-size:12.5px;color:var(--sub);margin-top:10px;min-height:18px;}
+.progress-bar{height:6px;background:var(--gray-light);border-radius:4px;overflow:hidden;margin-top:8px;display:none;}
+.progress-fill{height:100%;background:var(--blue);width:0%;transition:width .2s;}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:16px;}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;}
+.card .label{font-size:11px;color:var(--sub);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px;}
+.card .sym{font-size:19px;font-weight:700;}
+.card .desc{font-size:12.5px;color:var(--sub);margin-top:4px;}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600;margin:1px 3px 1px 0;white-space:nowrap;}
+.badge.green{background:var(--green-light);color:var(--green);}
+.badge.red{background:var(--red-light);color:var(--red);}
+.badge.amber{background:var(--amber-light);color:var(--amber);}
+.badge.blue{background:var(--blue-light);color:var(--blue);}
+.badge.gray{background:var(--gray-light);color:var(--gray);}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;}
+.tab{padding:7px 14px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:#fff;color:var(--sub);}
+.tab.active{background:var(--blue);color:#fff;border-color:var(--blue);}
+#grid-container .gridjs-wrapper{border-radius:var(--radius);border-color:var(--border);}
+#grid-container table.gridjs-table{font-size:13px;}
+#grid-container th.gridjs-th{background:#fafbfc;font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--sub);}
+#grid-container td.gridjs-td{vertical-align:middle;}
+.score-bar-outer{width:60px;height:7px;background:var(--gray-light);border-radius:4px;display:inline-block;overflow:hidden;vertical-align:middle;margin-right:6px;}
+.score-bar-inner{height:100%;background:var(--blue);}
+.detail{display:none;}
+.detail.show{display:block;}
+.detail-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:20px;}
+@media (max-width:900px){.detail-grid{grid-template-columns:1fr;}}
+.newsitem{padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;}
+.newsitem:last-child{border-bottom:none;}
+.newsitem a{color:var(--blue);text-decoration:none;font-weight:600;}
+.newsitem a:hover{text-decoration:underline;}
+.newsitem .meta{color:var(--sub);font-size:11.5px;margin-top:2px;}
+.insiderrow{display:flex;justify-content:space-between;font-size:12.5px;padding:5px 0;border-bottom:1px solid var(--border);}
+.insiderrow:last-child{border-bottom:none;}
+.calc-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;}
+.calc-result{background:var(--blue-light);border-radius:8px;padding:12px 14px;font-size:13px;margin-top:8px;}
+.calc-result b{color:var(--blue);}
+.close-x{float:right;cursor:pointer;color:var(--sub);font-size:18px;line-height:1;}
+.close-x:hover{color:var(--text);}
+.foot{font-size:12px;color:var(--sub);margin-top:24px;padding-top:16px;border-top:1px solid var(--border);}
+.foot b{color:var(--text);}
+.methodology{font-size:12.5px;color:var(--sub);}
+.methodology b{color:var(--text);}
+.chip-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
+.chip{background:var(--gray-light);border-radius:6px;padding:3px 8px;font-size:12px;display:flex;align-items:center;gap:6px;}
+.chip .x{cursor:pointer;color:var(--sub);font-weight:700;}
+.empty-state{text-align:center;padding:50px 20px;color:var(--sub);}
+.spinner{width:26px;height:26px;border:3px solid var(--gray-light);border-top-color:var(--blue);border-radius:50%;animation:spin 0.8s linear infinite;margin:0 auto 12px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+details.adv summary{cursor:pointer;font-size:13px;color:var(--blue);font-weight:600;margin-bottom:10px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <div>
+      <h1>Day / Swing Trade Stock Scanner</h1>
+      <div class="sub">Quant screen (RVOL, RSI, trend, Bollinger, momentum) blended with catalysts (news, insider buys, analyst grade, earnings) &middot; data via your Financial Modeling Prep API key (free tier works; some endpoints may need a paid plan)</div>
+    </div>
+    <div style="text-align:right;">
+      <button class="btn" id="scanBtn" onclick="runScan()">Run Scan</button>
+      <div class="status-line" id="lastScanLine">No scan run yet</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <details class="adv" id="settingsDetails">
+      <summary>Scan settings</summary>
+      <div class="controls">
+        <div class="field checkfield"><input type="checkbox" id="optCore" checked> <label style="margin:0" for="optCore">Include core watchlist (~25 liquid names)</label></div>
+        <div class="field checkfield"><input type="checkbox" id="optMovers" checked> <label style="margin:0" for="optMovers">Include today's movers (most active / gainers / losers)</label></div>
+        <div class="field">
+          <label for="scanSize">Max tickers scanned</label>
+          <input type="number" id="scanSize" value="45" min="10" max="90" style="width:80px;">
+        </div>
+        <div class="field">
+          <label for="shortlistSize">Deep catalyst check (top N by quant score)</label>
+          <input type="number" id="shortlistSize" value="18" min="5" max="35" style="width:80px;">
+        </div>
+        <div class="field" style="min-width:260px;">
+          <label for="apiKeyInput">FMP API key (stored only in your browser)</label>
+          <div style="display:flex;gap:6px;">
+            <input type="text" id="apiKeyInput" placeholder="paste your financialmodelingprep.com key" style="flex:1;" autocomplete="off">
+            <button class="btn secondary small" onclick="saveApiKey()">Save</button>
+          </div>
+        </div>
+        <div class="field" style="flex:1;min-width:220px;">
+          <label for="customTickers">Add custom ticker(s)</label>
+          <div style="display:flex;gap:6px;">
+            <input type="text" id="customTickers" placeholder="e.g. IONQ, RKLB" style="flex:1;">
+            <button class="btn secondary small" onclick="addCustomTickers()">Add</button>
+          </div>
+        </div>
+      </div>
+      <div class="chip-list" id="customChips"></div>
+    </details>
+    <div class="progress-bar" id="progressBar"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="status-line" id="statusLine"></div>
+  </div>
+
+  <div id="quickPicks" class="cards" style="display:none;"></div>
+
+  <div id="resultsPanel" class="panel" style="display:none;">
+    <div class="tabs" id="tabs">
+      <div class="tab active" data-tab="all" onclick="setTab('all')">All Scanned</div>
+      <div class="tab" data-tab="day" onclick="setTab('day')">Day-Trade Candidates</div>
+      <div class="tab" data-tab="swing" onclick="setTab('swing')">Swing-Trade Candidates</div>
+      <div class="tab" data-tab="reversal" onclick="setTab('reversal')">Reversal Watch</div>
+    </div>
+    <div id="grid-container"></div>
+  </div>
+
+  <div id="emptyState" class="empty-state">
+    <div style="font-size:15px;">Click <b>Run Scan</b> to pull live quotes, technicals and catalysts for your universe.</div>
+    <div class="sub" style="margin-top:6px;">First scan typically takes 30&ndash;90 seconds depending on universe size.</div>
+  </div>
+
+  <div id="detailPanel" class="panel detail">
+    <span class="close-x" onclick="closeDetail()">&times;</span>
+    <h2 id="detailTitle">—</h2>
+    <div class="detail-grid">
+      <div>
+        <h3>Price &amp; Bollinger Bands (daily)</h3>
+        <div style="position:relative;height:220px;"><canvas id="detailChart"></canvas></div>
+        <h3 style="margin-top:16px;">Recent news</h3>
+        <div id="detailNews"></div>
+      </div>
+      <div>
+        <h3>Estimated price ranges</h3>
+        <div id="detailRanges" style="margin-bottom:14px;"></div>
+        <h3>Why this score</h3>
+        <div id="detailReasoning" style="margin-bottom:14px;"></div>
+        <h3>Signals</h3>
+        <div id="detailSignals" style="margin-bottom:14px;"></div>
+        <h3>Insider trades (Form 4, last ~90 days)</h3>
+        <div id="detailInsider" style="margin-bottom:14px;"></div>
+        <h3>Position size / risk calculator</h3>
+        <div class="calc-grid">
+          <div class="field"><label>Account size ($)</label><input type="number" id="calcAccount" value="10000"></div>
+          <div class="field"><label>Risk per trade (%)</label><input type="number" id="calcRisk" value="1" step="0.1"></div>
+          <div class="field"><label>Entry price ($)</label><input type="number" id="calcEntry" value="0" step="0.01"></div>
+          <div class="field"><label>Stop price ($)</label><input type="number" id="calcStop" value="0" step="0.01"></div>
+        </div>
+        <div class="calc-result" id="calcResult"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel methodology">
+    <h3>How scoring works</h3>
+    <p><b>Quant score (0&ndash;100):</b> RVOL vs 20-day average volume (25pts) + trend alignment across price/SMA50/SMA200 (25pts) + RSI(14) positioning (20pts) + Bollinger Band %B / proximity to bands (15pts) + 5-day momentum (15pts). Computed for every scanned ticker from live quotes + daily OHLCV history.</p>
+    <p><b>Catalyst score (0&ndash;100):</b> computed only for the top-N tickers by quant score (to limit API calls) &mdash; recent news catalyst keyword hit (40pts), open-market insider <i>purchase</i> (Form 4, code P) in the last ~90 days (35pts), analyst rating grade (15pts), earnings date within 5 days (10pts, flagged as a volatility event either way).</p>
+    <p><b>Composite score</b> = 60% quant + 40% catalyst for deep-checked tickers; quant-only for the rest of the universe (labeled "quant-only").</p>
+    <p><b>Estimated price ranges:</b> the 1-day range is current price ±1 ATR(14); the 1-week range scales ATR by &radic;5 (square-root-of-time rule). These are statistical volatility envelopes (~68% expectancy), not forecasts. Analyst 12-month target low/high/consensus comes from FMP's price-target consensus for deep-checked tickers.</p>
+    <p><b>Day-Trade Candidate:</b> RVOL &ge; 1.5&times;, meaningful gap or news catalyst today, and avg volume &ge; 1M shares (liquid enough for fast in/out). <b>Swing-Trade Candidate:</b> aligned trend, RSI 30&ndash;70, quant score &ge; 55. <b>Reversal Watch:</b> RSI &lt; 30 near the lower Bollinger Band (oversold bounce) or RSI &gt; 75 near the upper band (breakout continuation / blow-off risk).</p>
+  </div>
+
+  <div class="foot">
+    <b>Not financial advice.</b> This tool surfaces candidates based on public market data and mechanical rules &mdash; it does not know your risk tolerance, account size, or trading plan. Verify every setup yourself (price action, spread, borrow availability for shorts, upcoming events) before risking capital. Market data is sourced live from Financial Modeling Prep and may be delayed depending on your plan; always confirm price/volume in your broker before entering. Never risk more than you can afford to lose.
+  </div>
+
+</div>
+
+<script>
+/* ============================= CONFIG ============================= */
+const T = {
+  quote:'quote', chart:'chart', news:'news', insider:'insider',
+  analyst:'analyst', calendar:'calendar', market:'market', search:'search', company:'company',
+};
+const FMP_STABLE = 'https://financialmodelingprep.com/stable';
+const FMP_V3 = 'https://financialmodelingprep.com/api/v3';
+function getApiKey(){ return (localStorage.getItem('fmp_api_key')||'').trim(); }
+const CORE_WATCHLIST = ["AAPL","MSFT","NVDA","AMZN","GOOGL","META","TSLA","AMD","NFLX","AVGO",
+  "CRM","ORCL","PLTR","SOFI","COIN","MARA","RIOT","SMCI","MU","INTC","BA","DIS","UBER","SHOP","SNOW"];
+const CATALYST_KEYWORDS = ["earnings","beat","miss","guidance","upgrade","downgrade","fda","approval",
+  "merger","acquisition","acquire","buyback","lawsuit","recall","bankruptcy","partnership","contract",
+  "delisted","investigation","ipo","split","dividend hike","layoff","ceo","resign","breakthrough","patent"];
+
+let state = {
+  rows: [],           // computed result rows for last scan
+  tab: 'all',
+  grid: null,
+  scanning: false,
+  extraTickers: JSON.parse(localStorage.getItem('sc_extra_tickers') || '[]'),
+};
+
+/* ============================= UTIL ============================= */
+async function callTool(category, args){
+  const key = getApiKey();
+  if(!key) throw new Error('No FMP API key set — open Scan settings and paste your key.');
+  const {endpoint, ...rest} = args;
+  // param name translation (MCP-style -> REST)
+  const p = {};
+  for(const [k,v] of Object.entries(rest)){
+    if(v===undefined||v===null) continue;
+    let kk = k==='from_date' ? 'from' : k==='to_date' ? 'to' : k;
+    p[kk] = Array.isArray(v) ? v.join(',') : v;
+  }
+  // endpoint -> URL path mapping (stable API)
+  const map = {
+    'batch-quote':        {path:'/batch-quote'},
+    'quote':              {path:'/quote'},
+    'historical-price-eod-full': {path:'/historical-price-eod/full'},
+    'search-stock-news':  {path:'/news/stock'},
+    'search-insider-trades': {path:'/insider-trading/search'},
+    'ratings-snapshot':   {path:'/ratings-snapshot'},
+    'price-target-consensus': {path:'/price-target-consensus'},
+    'earnings-calendar':  {path:'/earnings-calendar'},
+    'most-active':        {path:'/most-actives'},
+    'biggest-gainers':    {path:'/biggest-gainers'},
+    'biggest-losers':     {path:'/biggest-losers'},
+    'search-company-screener': {path:'/company-screener'},
+  };
+  const m = map[endpoint];
+  if(!m) throw new Error('Unmapped endpoint: '+endpoint);
+  const qs = new URLSearchParams({...p, apikey:key}).toString();
+  let resp = await fetch(FMP_STABLE + m.path + '?' + qs);
+  if(resp.status===404 && endpoint==='batch-quote'){
+    // fallback to v3 for older plans
+    resp = await fetch(FMP_V3 + '/quote/' + encodeURIComponent(p.symbols||'') + '?apikey=' + encodeURIComponent(key));
+  }
+  if(!resp.ok){
+    const body = await resp.text();
+    throw new Error('FMP '+resp.status+' on '+endpoint+': '+body.slice(0,180));
+  }
+  return await resp.json();
+}
+function fmtDate(d){ return d.toISOString().slice(0,10); }
+function daysAgo(n){ const d=new Date(); d.setDate(d.getDate()-n); return fmtDate(d); }
+function daysAhead(n){ const d=new Date(); d.setDate(d.getDate()+n); return fmtDate(d); }
+function todayStr(){ return fmtDate(new Date()); }
+function fmtNum(n, dp=2){ if(n===null||n===undefined||isNaN(n)) return '—'; return Number(n).toFixed(dp); }
+function fmtPct(n){ if(n===null||n===undefined||isNaN(n)) return '—'; const s=n>=0?'+':''; return s+Number(n).toFixed(2)+'%'; }
+function fmtVol(n){ if(!n) return '—'; if(n>=1e9) return (n/1e9).toFixed(2)+'B'; if(n>=1e6) return (n/1e6).toFixed(1)+'M'; if(n>=1e3) return (n/1e3).toFixed(0)+'K'; return String(n); }
+function fmtMoney(n){ if(!n) return '—'; if(n>=1e12) return '$'+(n/1e12).toFixed(2)+'T'; if(n>=1e9) return '$'+(n/1e9).toFixed(2)+'B'; if(n>=1e6) return '$'+(n/1e6).toFixed(1)+'M'; return '$'+n; }
+function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
+function setStatus(msg){ document.getElementById('statusLine').textContent = msg; }
+function setProgress(pct, show){
+  const bar = document.getElementById('progressBar');
+  bar.style.display = show ? 'block' : 'none';
+  document.getElementById('progressFill').style.width = clamp(pct,0,100)+'%';
+}
+
+async function pool(items, worker, concurrency, progressRange){
+  const results = {};
+  let idx = 0, done = 0;
+  async function next(){
+    while(idx < items.length){
+      const i = idx++;
+      const item = items[i];
+      try { results[item] = await worker(item); }
+      catch(e){ results[item] = null; }
+      done++;
+      if(progressRange){
+        const [start,end] = progressRange;
+        setProgress(start + (done/items.length)*(end-start), true);
+      }
+    }
+  }
+  const workers = Array.from({length: Math.min(concurrency, items.length)}, next);
+  await Promise.all(workers);
+  return results;
+}
+
+/* ============================= INDICATOR MATH ============================= */
+function sma(closes, n){
+  if(closes.length < n) return null;
+  const slice = closes.slice(-n);
+  return slice.reduce((a,b)=>a+b,0)/n;
+}
+function stddev(closes, n){
+  if(closes.length < n) return null;
+  const slice = closes.slice(-n);
+  const m = slice.reduce((a,b)=>a+b,0)/n;
+  const v = slice.reduce((a,b)=>a+(b-m)*(b-m),0)/n;
+  return Math.sqrt(v);
+}
+function ema(closes, n){
+  if(closes.length < n) return null;
+  const k = 2/(n+1);
+  let prev = closes.slice(0,n).reduce((a,b)=>a+b,0)/n;
+  for(let i=n;i<closes.length;i++){ prev = closes[i]*k + prev*(1-k); }
+  return prev;
+}
+function rsi14(closes){
+  const n = 14;
+  if(closes.length < n+1) return null;
+  let gains=0, losses=0;
+  for(let i=closes.length-n;i<closes.length;i++){
+    const diff = closes[i]-closes[i-1];
+    if(diff>=0) gains+=diff; else losses-=diff;
+  }
+  let avgGain=gains/n, avgLoss=losses/n;
+  if(avgLoss===0) return 100;
+  const rs = avgGain/avgLoss;
+  return 100 - (100/(1+rs));
+}
+function atr14(bars){
+  const n=14;
+  if(bars.length<n+1) return null;
+  const trs=[];
+  for(let i=bars.length-n;i<bars.length;i++){
+    const cur=bars[i], prev=bars[i-1];
+    trs.push(Math.max(cur.high-cur.low, Math.abs(cur.high-prev.close), Math.abs(cur.low-prev.close)));
+  }
+  return trs.reduce((a,b)=>a+b,0)/n;
+}
+
+/* ============================= UNIVERSE BUILD ============================= */
+async function buildUniverse(){
+  const symbols = new Set();
+  if(document.getElementById('optCore').checked) CORE_WATCHLIST.forEach(s=>symbols.add(s));
+  state.extraTickers.forEach(s=>symbols.add(s));
+
+  if(document.getElementById('optMovers').checked){
+    setStatus('Fetching market movers & liquid-cap screener…');
+    const [screener, active, gainers, losers] = await Promise.all([
+      callTool(T.search, {endpoint:'search-company-screener', volumeMoreThan:3000000, priceMoreThan:3, marketCapMoreThan:1000000000, isActivelyTrading:true, isEtf:false, limit:30}).catch(()=>[]),
+      callTool(T.market, {endpoint:'most-active'}).catch(()=>[]),
+      callTool(T.market, {endpoint:'biggest-gainers'}).catch(()=>[]),
+      callTool(T.market, {endpoint:'biggest-losers'}).catch(()=>[]),
+    ]);
+    (screener||[]).forEach(r=>symbols.add(r.symbol));
+    (active||[]).slice(0,25).forEach(r=>symbols.add(r.symbol));
+    (gainers||[]).slice(0,15).forEach(r=>symbols.add(r.symbol));
+    (losers||[]).slice(0,15).forEach(r=>symbols.add(r.symbol));
+  }
+
+  let arr = [...symbols].filter(s => /^[A-Z][A-Z.\-]{0,5}$/.test(s));
+  const maxSize = parseInt(document.getElementById('scanSize').value) || 45;
+  if(arr.length > maxSize) arr = arr.slice(0, maxSize);
+  return arr;
+}
+
+/* ============================= SCORING (with reasoning) ============================= */
+function quantBreakdown(m){
+  const parts = [];
+  const rvolPts = Math.round(clamp((m.rvol||0)/3, 0, 1) * 25);
+  parts.push({label:'Relative volume', pts:rvolPts, max:25,
+    why: m.rvol===null ? 'No average-volume baseline available.' :
+      fmtNum(m.rvol,2)+'x its 20-day average volume' +
+      (m.rvol>=2 ? ' — heavy, institutional-level interest.' : m.rvol>=1.5 ? ' — clearly elevated activity.' : m.rvol>=0.9 ? ' — normal tape.' : ' — quiet tape, weak participation.')});
+  let trendPts, trendWhy;
+  if(m.trend === 'strong'){ trendPts = 25; trendWhy = 'Price, SMA50 and SMA200 are fully aligned ('+m.direction.toLowerCase()+' stack) — trend traders’ ideal structure.'; }
+  else if(m.trend === 'partial'){ trendPts = 15; trendWhy = 'Moving averages only partially aligned — trend exists but with crosscurrents.'; }
+  else { trendPts = 6; trendWhy = 'No clear alignment between price, SMA50 and SMA200 — choppy structure.'; }
+  parts.push({label:'Trend alignment', pts:trendPts, max:25, why:trendWhy});
+  let rsiPts, rsiWhy;
+  const rsi = m.rsi;
+  if(rsi===null||rsi===undefined){ rsiPts = 8; rsiWhy='RSI unavailable.'; }
+  else if(rsi>=55 && rsi<=75){ rsiPts = 20; rsiWhy = 'RSI '+fmtNum(rsi,0)+' — bullish momentum zone with room before overbought.'; }
+  else if(rsi>=25 && rsi<45){ rsiPts = 16; rsiWhy = 'RSI '+fmtNum(rsi,0)+' — weak/oversold territory, potential bounce setup.'; }
+  else if(rsi>=45 && rsi<55){ rsiPts = 10; rsiWhy = 'RSI '+fmtNum(rsi,0)+' — neutral, no momentum edge either way.'; }
+  else { rsiPts = 14; rsiWhy = 'RSI '+fmtNum(rsi,0)+' — extreme reading; momentum is stretched (can persist, but snap-back risk rises).'; }
+  parts.push({label:'RSI(14) momentum', pts:rsiPts, max:20, why:rsiWhy});
+  let bbPts, bbWhy;
+  if(m.bbPercentB===null){ bbPts=5; bbWhy='Bollinger data unavailable.'; }
+  else {
+    bbPts = Math.round(clamp(Math.abs(m.bbPercentB-0.5)*2,0,1) * 15);
+    bbWhy = '%B '+fmtNum(m.bbPercentB,2)+ (m.bbPercentB>0.85 ? ' — pressing/exceeding the upper band (breakout or blow-off).' : m.bbPercentB<0.15 ? ' — at/below the lower band (capitulation or bounce zone).' : ' — inside the bands, mid-range.');
+  }
+  parts.push({label:'Bollinger position', pts:bbPts, max:15, why:bbWhy});
+  const momPts = Math.round(clamp(Math.abs(m.pct5d||0),0,10)/10 * 15);
+  parts.push({label:'5-day momentum', pts:momPts, max:15,
+    why: m.pct5d===null ? '5-day change unavailable.' : fmtPct(m.pct5d)+' over 5 sessions — '+(Math.abs(m.pct5d)>=5?'strong directional move in play.':Math.abs(m.pct5d)>=2?'moderate drift.':'little net movement.')});
+  return parts;
+}
+function scoreQuant(m){
+  return quantBreakdown(m).reduce((a,p)=>a+p.pts,0);
+}
+function catalystBreakdown(c){
+  const parts = [];
+  if(c.newsCatalyst) parts.push({label:'News catalyst', pts:40, max:40, why:'Recent headlines contain catalyst keywords (earnings/upgrade/FDA/M&A/etc.) — a narrative is driving the tape.'});
+  else if(c.hasNews) parts.push({label:'News coverage', pts:15, max:40, why:'Stock is in the news but no hard catalyst keyword detected.'});
+  else parts.push({label:'News', pts:0, max:40, why:'No recent headlines found.'});
+  parts.push(c.insiderBuy
+    ? {label:'Insider buying', pts:35, max:35, why:(c.insiderBuys||[]).length+' open-market insider purchase(s) (Form 4 code P) in ~90 days — strong internal-confidence signal.'}
+    : {label:'Insider buying', pts:0, max:35, why:'No open-market insider purchases in ~90 days (routine sales/awards ignored).'});
+  if(c.analystScore>=4) parts.push({label:'Analyst grade', pts:15, max:15, why:'FMP composite rating score '+c.analystScore+'/5 — strong fundamentals per analyst model.'});
+  else if(c.analystScore===3) parts.push({label:'Analyst grade', pts:8, max:15, why:'FMP composite rating score 3/5 — average.'});
+  else parts.push({label:'Analyst grade', pts:0, max:15, why: c.analystScore ? 'FMP composite rating score '+c.analystScore+'/5 — weak.' : 'No analyst rating available.'});
+  parts.push(c.earningsSoon
+    ? {label:'Earnings event', pts:10, max:10, why:'Earnings due '+(c.earnings?c.earnings.date:'within 7 days')+' — guaranteed volatility event (cuts both ways).'}
+    : {label:'Earnings event', pts:0, max:10, why:'No earnings report in the next 7 days.'});
+  return parts;
+}
+function scoreCatalyst(c){
+  return Math.min(100, catalystBreakdown(c).reduce((a,p)=>a+p.pts,0));
+}
+function reasoningSummary(m){
+  const qb = quantBreakdown(m).slice().sort((a,b)=>(b.pts/b.max)-(a.pts/a.max));
+  let bits = qb.slice(0,2).map(p=>p.label.toLowerCase()+' ('+p.pts+'/'+p.max+')');
+  if(m.deepChecked){
+    const cb = catalystBreakdown(m).filter(p=>p.pts>0).sort((a,b)=>b.pts-a.pts);
+    if(cb.length) bits.push(cb[0].label.toLowerCase()+' ('+cb[0].pts+'/'+cb[0].max+')');
+  }
+  return 'Driven by: '+bits.join(', ');
+}
+
+/* ============================= MAIN SCAN ============================= */
+async function runScan(){
+  if(state.scanning) return;
+  if(!getApiKey()){ document.getElementById('settingsDetails').open = true; setStatus('Paste your FMP API key in Scan settings first.'); return; }
+  state.scanning = true;
+  document.getElementById('scanBtn').disabled = true;
+  document.getElementById('scanBtn').textContent = 'Scanning…';
+  document.getElementById('emptyState').style.display='none';
+  closeDetail();
+  try{
+    setProgress(2, true);
+    const universe = await buildUniverse();
+    if(universe.length===0){ setStatus('No tickers to scan — enable core watchlist / movers or add custom tickers.'); return; }
+    setStatus('Fetching live quotes for '+universe.length+' tickers…');
+    setProgress(6, true);
+
+    const quotesArr = await callTool(T.quote, {endpoint:'batch-quote', symbols: universe});
+    const quotes = {};
+    (quotesArr||[]).forEach(q=>quotes[q.symbol]=q);
+
+    const fromDate = daysAgo(70);
+    const today = todayStr();
+    setStatus('Fetching daily price history & computing technicals (0/'+universe.length+')…');
+    let chartDone = 0;
+    const charts = await pool(universe, async (sym)=>{
+      const bars = await callTool(T.chart, {endpoint:'historical-price-eod-full', symbol: sym, from_date: fromDate, to_date: today});
+      chartDone++;
+      setStatus('Fetching daily price history & computing technicals ('+chartDone+'/'+universe.length+')…');
+      return bars;
+    }, 6, [10,75]);
+
+    // Compute per-symbol metrics
+    const metrics = {};
+    const skipped = [];
+    for(const sym of universe){
+      const q = quotes[sym];
+      let bars = charts[sym];
+      if(!q || !bars || bars.length < 22){ skipped.push(sym); continue; }
+      bars = bars.slice().reverse(); // ascending by date
+      const closes = bars.map(b=>b.close);
+      const todayIsLastBar = bars[bars.length-1].date === today;
+      const volBars = todayIsLastBar ? bars.slice(0,-1) : bars;
+      const avgVol20 = volBars.length>=20 ? volBars.slice(-20).reduce((a,b)=>a+b.volume,0)/20 : null;
+      const rvol = avgVol20 ? (q.volume/avgVol20) : null;
+      const rsi = rsi14(closes);
+      const sma20 = sma(closes,20);
+      const sd20 = stddev(closes,20);
+      const upper = (sma20!==null && sd20!==null) ? sma20 + 2*sd20 : null;
+      const lower = (sma20!==null && sd20!==null) ? sma20 - 2*sd20 : null;
+      const bbPercentB = (upper!==null && lower!==null && upper!==lower) ? (q.price - lower)/(upper-lower) : null;
+      const ema9 = ema(closes,9);
+      const price5dAgo = closes.length>=6 ? closes[closes.length-6] : null;
+      const pct5d = price5dAgo ? ((q.price - price5dAgo)/price5dAgo*100) : null;
+      const gapPct = (q.open && q.previousClose) ? ((q.open - q.previousClose)/q.previousClose*100) : null;
+      const atr = atr14(bars);
+
+      let trend = 'mixed';
+      if(q.priceAvg50 && q.priceAvg200){
+        if(q.price>q.priceAvg50 && q.priceAvg50>q.priceAvg200) trend='strong';
+        else if(q.price<q.priceAvg50 && q.priceAvg50<q.priceAvg200) trend='strong';
+        else if((q.price>q.priceAvg50)===(q.priceAvg50>q.priceAvg200*0.999)) trend='partial';
+        else trend='partial';
+      }
+      const direction = (q.priceAvg50 && q.price>=q.priceAvg50) ? 'Bullish' : 'Bearish';
+
+      metrics[sym] = {symbol:sym, name:q.name, price:q.price, change:q.changePercentage, volume:q.volume,
+        avgVol20, rvol, rsi, sma20, upper, lower, bbPercentB, ema9, pct5d, gapPct, atr,
+        priceAvg50:q.priceAvg50, priceAvg200:q.priceAvg200, trend, direction, marketCap:q.marketCap,
+        closesForChart: closes.slice(-45), datesForChart: bars.slice(-45).map(b=>b.date),
+        smaSeries: bars.slice(-45).map((b,i,arr)=> { const idx=bars.length-45+i; const win=bars.slice(Math.max(0,idx-19), idx+1).map(x=>x.close); return win.length>=20 ? win.reduce((a,c)=>a+c,0)/win.length : null; })
+      };
+    }
+
+    const universeScored = Object.values(metrics);
+    universeScored.forEach(m => m.quantScore = scoreQuant(m));
+    universeScored.sort((a,b)=>b.quantScore-a.quantScore);
+
+    const shortlistN = parseInt(document.getElementById('shortlistSize').value) || 18;
+    const shortlist = universeScored.slice(0, shortlistN).map(m=>m.symbol);
+
+    setStatus('Checking news, insider trades, analyst grades & earnings for top '+shortlist.length+' candidates…');
+    setProgress(82, true);
+
+    const [newsResp, earningsResp] = await Promise.all([
+      shortlist.length ? callTool(T.news, {endpoint:'search-stock-news', symbols: shortlist, limit: 80}).catch(()=>[]) : Promise.resolve([]),
+      callTool(T.calendar, {endpoint:'earnings-calendar', from_date: today, to_date: daysAhead(7)}).catch(()=>[]),
+    ]);
+    const newsBySym = {};
+    (newsResp||[]).forEach(n=>{ (newsBySym[n.symbol] = newsBySym[n.symbol]||[]).push(n); });
+    const earningsBySym = {};
+    (earningsResp||[]).forEach(e=>{ earningsBySym[e.symbol] = e; });
+
+    const insiderResults = await pool(shortlist, sym => callTool(T.insider, {endpoint:'search-insider-trades', symbol: sym, limit: 25}).catch(()=>[]), 6, [82,88]);
+    const analystResults = await pool(shortlist, sym => callTool(T.analyst, {endpoint:'ratings-snapshot', symbol: sym}).catch(()=>[]), 6, [88,93]);
+    const targetResults = await pool(shortlist, sym => callTool(T.analyst, {endpoint:'price-target-consensus', symbol: sym}).catch(()=>[]), 6, [93,97]);
+
+    // attach catalyst data
+    const cutoff90 = new Date(); cutoff90.setDate(cutoff90.getDate()-90);
+    universeScored.forEach(m=>{
+      const isShortlisted = shortlist.includes(m.symbol);
+      m.news = newsBySym[m.symbol] || [];
+      m.earnings = earningsBySym[m.symbol] || null;
+      m.earningsSoon = !!m.earnings;
+      m.insiderTrades = insiderResults[m.symbol] || [];
+      const buys = (m.insiderTrades||[]).filter(t => t.transactionType==='P-Purchase' && t.acquisitionOrDisposition==='A' && new Date(t.transactionDate) >= cutoff90);
+      m.insiderBuys = buys;
+      m.insiderBuy = buys.length>0;
+      const ar = (analystResults[m.symbol]||[])[0];
+      m.analystRating = ar || null;
+      m.analystScore = ar ? ar.overallScore : null;
+      const tgt = (targetResults[m.symbol]||[])[0];
+      m.priceTarget = tgt || null;
+      // Estimated ranges: statistical 1-week range from ATR (sqrt-of-time scaling)
+      if(m.atr){
+        const weekMove = m.atr * Math.sqrt(5);
+        m.rangeWeekLow = Math.max(0, m.price - weekMove);
+        m.rangeWeekHigh = m.price + weekMove;
+        m.rangeDayLow = Math.max(0, m.price - m.atr);
+        m.rangeDayHigh = m.price + m.atr;
+      } else { m.rangeWeekLow=m.rangeWeekHigh=m.rangeDayLow=m.rangeDayHigh=null; }
+      const text = (m.news.map(n=>(n.title+' '+(n.text||''))).join(' ')).toLowerCase();
+      m.newsCatalyst = CATALYST_KEYWORDS.some(k=>text.includes(k));
+      m.hasNews = m.news.length>0;
+
+      if(isShortlisted){
+        m.catalystScore = scoreCatalyst(m);
+        m.composite = Math.round(0.6*m.quantScore + 0.4*m.catalystScore);
+        m.deepChecked = true;
+      } else {
+        m.catalystScore = null;
+        m.composite = m.quantScore;
+        m.deepChecked = false;
+      }
+
+      m.reasoning = reasoningSummary(m);
+      m.dayTag = (m.rvol!==null && m.rvol>=1.5) && (Math.abs(m.gapPct||0)>=1.5 || m.newsCatalyst) && (m.avgVol20||0)>=1000000;
+      m.swingTag = (m.trend==='strong'||m.trend==='partial') && m.rsi!==null && m.rsi>=30 && m.rsi<=70 && m.quantScore>=55;
+      m.reversalTag = (m.rsi!==null && m.bbPercentB!==null) && ((m.rsi<30 && m.bbPercentB<0.15) || (m.rsi>75 && m.bbPercentB>0.85));
+    });
+
+    universeScored.sort((a,b)=>b.composite-a.composite);
+    state.rows = universeScored;
+    localStorage.setItem('sc_last_rows', JSON.stringify(universeScored.map(stripForStorage)));
+    localStorage.setItem('sc_last_scan_time', new Date().toISOString());
+
+    renderAll();
+    const skipNote = skipped.length ? (' '+skipped.length+' skipped (no data available for your plan/symbol: '+skipped.slice(0,8).join(', ')+(skipped.length>8?'…':'')+').') : '';
+    setStatus('Scan complete. '+universeScored.length+' tickers scored ('+shortlist.length+' deep-checked with news/insider/analyst).'+skipNote);
+    setProgress(100, true);
+    setTimeout(()=>setProgress(0,false), 1200);
+  } catch(err){
+    console.error(err);
+    setStatus('Scan error: '+err.message);
+    setProgress(0,false);
+  } finally {
+    state.scanning = false;
+    document.getElementById('scanBtn').disabled = false;
+    document.getElementById('scanBtn').textContent = 'Refresh Scan';
+  }
+}
+
+function stripForStorage(m){
+  // keep it light for localStorage
+  const {closesForChart, datesForChart, smaSeries, news, insiderTrades, ...rest} = m;
+  return {...rest, closesForChart, datesForChart, smaSeries,
+    news:(news||[]).slice(0,8), insiderTrades:(insiderTrades||[]).slice(0,10)};
+}
+
+/* ============================= RENDER ============================= */
+function renderAll(){
+  document.getElementById('resultsPanel').style.display='block';
+  document.getElementById('quickPicks').style.display='grid';
+  renderQuickPicks();
+  renderGrid();
+  const t = new Date(localStorage.getItem('sc_last_scan_time')||Date.now());
+  document.getElementById('lastScanLine').textContent = 'Last scan: ' + t.toLocaleString();
+}
+
+function renderQuickPicks(){
+  const el = document.getElementById('quickPicks');
+  const topDay = state.rows.filter(r=>r.dayTag).sort((a,b)=>b.composite-a.composite)[0];
+  const topSwing = state.rows.filter(r=>r.swingTag).sort((a,b)=>b.composite-a.composite)[0];
+  const topRev = state.rows.filter(r=>r.reversalTag).sort((a,b)=>b.composite-a.composite)[0];
+  const topOverall = state.rows[0];
+  function card(label, r, desc){
+    if(!r) return `<div class="card"><div class="label">${label}</div><div class="desc">No qualifying candidate this scan</div></div>`;
+    return `<div class="card" style="cursor:pointer" onclick="showDetail('${r.symbol}')">
+      <div class="label">${label}</div>
+      <div class="sym">${r.symbol} <span style="font-size:12px;color:var(--sub);font-weight:400;">$${fmtNum(r.price)}</span></div>
+      <div class="desc">${desc(r)}</div>
+    </div>`;
+  }
+  el.innerHTML =
+    card('Top Overall Score', topOverall, r=>`Score ${r.composite}/100 · ${fmtPct(r.change)} today`) +
+    card('Top Day-Trade Candidate', topDay, r=>`RVOL ${fmtNum(r.rvol,1)}x · gap ${fmtPct(r.gapPct)}`) +
+    card('Top Swing-Trade Candidate', topSwing, r=>`RSI ${fmtNum(r.rsi,0)} · trend ${r.direction}`) +
+    card('Reversal Watch', topRev, r=>`RSI ${fmtNum(r.rsi,0)} · %B ${fmtNum(r.bbPercentB,2)}`);
+}
+
+function filteredRows(){
+  if(state.tab==='day') return state.rows.filter(r=>r.dayTag);
+  if(state.tab==='swing') return state.rows.filter(r=>r.swingTag);
+  if(state.tab==='reversal') return state.rows.filter(r=>r.reversalTag);
+  return state.rows;
+}
+
+function setTab(tab){
+  state.tab = tab;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.tab===tab));
+  renderGrid();
+}
+
+function badgeHtml(r){
+  let out = '';
+  if(r.dayTag) out += '<span class="badge blue">Day</span>';
+  if(r.swingTag) out += '<span class="badge green">Swing</span>';
+  if(r.reversalTag) out += '<span class="badge amber">Reversal</span>';
+  if(r.earningsSoon) out += '<span class="badge gray">Earnings ~'+r.earnings.date+'</span>';
+  if(r.insiderBuy) out += '<span class="badge green">Insider Buy</span>';
+  if(r.newsCatalyst) out += '<span class="badge amber">News</span>';
+  if(!r.deepChecked) out += '<span class="badge gray">Quant-only</span>';
+  return out;
+}
+
+function renderGrid(){
+  const rows = filteredRows();
+  const data = rows.map(r => [
+    r.symbol,
+    r.price,
+    r.change,
+    r.rvol,
+    r.rsi,
+    r.direction,
+    r.bbPercentB,
+    r.pct5d,
+    r.symbol, // 1-wk range (rendered from row object)
+    r.composite,
+    r.symbol // used by formatter to render badges + button
+  ]);
+  const container = document.getElementById('grid-container');
+  container.innerHTML = '';
+  state.grid = new gridjs.Grid({
+    columns: [
+      {name:'Symbol', formatter:(cell,row)=> gridjs.html(`<b>${cell}</b>`)},
+      {name:'Price', formatter:(cell)=> '$'+fmtNum(cell)},
+      {name:'% Chg', formatter:(cell)=> gridjs.html(`<span style="color:${cell>=0?'var(--green)':'var(--red)'}">${fmtPct(cell)}</span>`)},
+      {name:'RVOL', formatter:(cell)=> cell===null?'—':fmtNum(cell,2)+'x'},
+      {name:'RSI14', formatter:(cell)=> cell===null?'—':fmtNum(cell,0)},
+      {name:'Trend', formatter:(cell)=> gridjs.html(`<span class="badge ${cell==='Bullish'?'green':'red'}">${cell}</span>`)},
+      {name:'BB %B', formatter:(cell)=> cell===null?'—':fmtNum(cell,2)},
+      {name:'5D %', formatter:(cell)=> gridjs.html(`<span style="color:${(cell||0)>=0?'var(--green)':'var(--red)'}">${fmtPct(cell)}</span>`)},
+      {name:'Est. 1-Wk Range', formatter:(cell)=>{
+          const r = state.rows.find(x=>x.symbol===cell);
+          if(!r || r.rangeWeekLow===null) return '—';
+          return gridjs.html(`<span style="white-space:nowrap;">$${fmtNum(r.rangeWeekLow)} – $${fmtNum(r.rangeWeekHigh)}</span>`);
+        }},
+      {name:'Score', formatter:(cell,row)=>{
+          const sym = row.cells[0].data;
+          const r = state.rows.find(x=>x.symbol===sym);
+          const tip = r ? r.reasoning.replace(/"/g,'&quot;') : '';
+          return gridjs.html(`<span title="${tip}"><span class="score-bar-outer"><span class="score-bar-inner" style="width:${clamp(cell,0,100)}%"></span></span>${cell}</span>`);
+        }},
+      {name:'Signals / Details', formatter:(cell,row)=>{
+          const r = state.rows.find(x=>x.symbol===cell);
+          return gridjs.html(`<div>${badgeHtml(r)} <button class="btn small secondary" style="margin-top:4px" onclick="showDetail('${cell}')">Details</button></div>`);
+        }},
+    ],
+    data: data,
+    sort: true,
+    search: true,
+    pagination: {limit: 20},
+    resizable: false,
+  }).render(container);
+}
+
+/* ============================= DETAIL PANEL ============================= */
+let detailChartInstance = null;
+function closeDetail(){
+  document.getElementById('detailPanel').classList.remove('show');
+}
+function showDetail(symbol){
+  const r = state.rows.find(x=>x.symbol===symbol);
+  if(!r) return;
+  document.getElementById('detailPanel').classList.add('show');
+  document.getElementById('detailPanel').scrollIntoView({behavior:'smooth', block:'start'});
+  document.getElementById('detailTitle').innerHTML = `${r.symbol} — ${r.name||''} <span style="font-size:13px;color:var(--sub);font-weight:400;">$${fmtNum(r.price)} (${fmtPct(r.change)})</span>`;
+
+  // estimated ranges
+  const tgt = r.priceTarget;
+  const rangesHtml = `
+    <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+      ${r.rangeDayLow!==null?`<tr><td style="color:var(--sub);padding:3px 0;">Typical 1-day range (±1 ATR)</td><td style="text-align:right;font-weight:600;">$${fmtNum(r.rangeDayLow)} – $${fmtNum(r.rangeDayHigh)}</td></tr>`:''}
+      ${r.rangeWeekLow!==null?`<tr><td style="color:var(--sub);padding:3px 0;">Est. 1-week trading range (±ATR·√5)</td><td style="text-align:right;font-weight:600;">$${fmtNum(r.rangeWeekLow)} – $${fmtNum(r.rangeWeekHigh)}</td></tr>`:''}
+      ${r.lower!==null?`<tr><td style="color:var(--sub);padding:3px 0;">Bollinger band (20d, ±2σ)</td><td style="text-align:right;">$${fmtNum(r.lower)} – $${fmtNum(r.upper)}</td></tr>`:''}
+      ${tgt&&tgt.targetLow?`<tr><td style="color:var(--sub);padding:3px 0;">Analyst 12-mo targets (low–high)</td><td style="text-align:right;">$${fmtNum(tgt.targetLow)} – $${fmtNum(tgt.targetHigh)}</td></tr>
+      <tr><td style="color:var(--sub);padding:3px 0;">Analyst consensus target</td><td style="text-align:right;font-weight:600;">$${fmtNum(tgt.targetConsensus)} <span style="color:${tgt.targetConsensus>=r.price?'var(--green)':'var(--red)'}">(${fmtPct((tgt.targetConsensus-r.price)/r.price*100)} vs now)</span></td></tr>`:''}
+    </table>
+    <div style="font-size:11.5px;color:var(--sub);margin-top:6px;">Statistical ranges are volatility projections (ATR-based), not predictions — price can exceed them on news. Analyst targets are 12-month opinions and are often wrong.</div>`;
+  document.getElementById('detailRanges').innerHTML = rangesHtml;
+
+  // reasoning
+  const qb = quantBreakdown(r);
+  const cb = r.deepChecked ? catalystBreakdown(r) : null;
+  function partRow(p){
+    return `<tr>
+      <td style="padding:3px 8px 3px 0;white-space:nowrap;color:var(--sub);">${p.label}</td>
+      <td style="padding:3px 8px 3px 0;white-space:nowrap;font-weight:600;">${p.pts}/${p.max}</td>
+      <td style="padding:3px 0;">${p.why}</td></tr>`;
+  }
+  document.getElementById('detailReasoning').innerHTML = `
+    <div style="font-size:12px;font-weight:700;margin-bottom:4px;">Quant score: ${r.quantScore}/100</div>
+    <table style="width:100%;border-collapse:collapse;font-size:12px;">${qb.map(partRow).join('')}</table>
+    ${cb ? `<div style="font-size:12px;font-weight:700;margin:8px 0 4px;">Catalyst score: ${r.catalystScore}/100</div>
+    <table style="width:100%;border-collapse:collapse;font-size:12px;">${cb.map(partRow).join('')}</table>
+    <div style="font-size:11.5px;color:var(--sub);margin-top:6px;">Composite ${r.composite} = 60% quant (${r.quantScore}) + 40% catalyst (${r.catalystScore}).</div>`
+    : `<div style="font-size:11.5px;color:var(--sub);margin-top:6px;">Composite ${r.composite} = quant score only (ticker wasn’t in the top-N shortlist for catalyst deep-check).</div>`}`;
+
+  // signals
+  document.getElementById('detailSignals').innerHTML = `
+    <div style="margin-bottom:6px;">${badgeHtml(r)}</div>
+    <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+      <tr><td style="color:var(--sub);padding:3px 0;">Composite score</td><td style="text-align:right;font-weight:700;">${r.composite}/100 ${r.deepChecked?'':'(quant-only)'}</td></tr>
+      <tr><td style="color:var(--sub);padding:3px 0;">Quant score</td><td style="text-align:right;">${r.quantScore}/100</td></tr>
+      <tr><td style="color:var(--sub);padding:3px 0;">Catalyst score</td><td style="text-align:right;">${r.catalystScore===null?'not deep-checked':r.catalystScore+'/100'}</td></tr>
+      <tr><td style="color:var(--sub);padding:3px 0;">RVOL</td><td style="text-align:right;">${fmtNum(r.rvol,2)}x (avg vol ${fmtVol(r.avgVol20)})</td></tr>
+      <tr><td style="color:var(--sub);padding:3px 0;">RSI(14)</td><td style="text-align:right;">${fmtNum(r.rsi,1)}</td></tr>
+      <tr><td style="color:var(--sub);padding:3px 0;">SMA50 / SMA200</td><td style="text-align:right;">$${fmtNum(r.priceAvg50)} / $${fmtNum(r.priceAvg200)}</td></tr>
+      <tr><td style="color:var(--sub);padding:3px 0;">EMA9 (daily)</td><td style="text-align:right;">$${fmtNum(r.ema9)}</td></tr>
+      <tr><td style="color:var(--sub);padding:3px 0;">Bollinger %B</td><td style="text-align:right;">${fmtNum(r.bbPercentB,2)}</td></tr>
+      <tr><td style="color:var(--sub);padding:3px 0;">Gap % (open vs prev close)</td><td style="text-align:right;">${fmtPct(r.gapPct)}</td></tr>
+      <tr><td style="color:var(--sub);padding:3px 0;">5-day change</td><td style="text-align:right;">${fmtPct(r.pct5d)}</td></tr>
+      <tr><td style="color:var(--sub);padding:3px 0;">ATR(14, $)</td><td style="text-align:right;">${fmtNum(r.atr)}</td></tr>
+      <tr><td style="color:var(--sub);padding:3px 0;">Market cap</td><td style="text-align:right;">${fmtMoney(r.marketCap)}</td></tr>
+      <tr><td style="color:var(--sub);padding:3px 0;">Analyst rating</td><td style="text-align:right;">${r.analystRating ? (r.analystRating.rating+' (score '+r.analystRating.overallScore+'/5)') : '—'}</td></tr>
+    </table>`;
+
+  // news
+  const newsHtml = (r.news||[]).slice(0,6).map(n=>`
+    <div class="newsitem">
+      <a href="${n.url}" target="_blank" rel="noopener">${n.title}</a>
+      <div class="meta">${n.publisher||n.site||''} · ${n.publishedDate||''}</div>
+    </div>`).join('') || '<div class="sub">No recent headlines pulled (only deep-checked tickers get news).</div>';
+  document.getElementById('detailNews').innerHTML = newsHtml;
+
+  // insider
+  const ins = r.insiderTrades||[];
+  const insiderHtml = ins.length ? ins.slice(0,8).map(t=>`
+    <div class="insiderrow">
+      <span>${t.reportingName||'—'} <span style="color:var(--sub)">(${(t.typeOfOwner||'').replace('officer: ','')})</span></span>
+      <span style="font-weight:600;color:${t.transactionType==='P-Purchase'&&t.acquisitionOrDisposition==='A'?'var(--green)':'var(--sub)'}">
+        ${t.transactionType} ${t.acquisitionOrDisposition==='A'?'BUY':'SELL'} ${t.securitiesTransacted||''} @ $${fmtNum(t.price)}
+      </span>
+    </div>`).join('') : '<div class="sub">No insider filings pulled (only deep-checked tickers get this).</div>';
+  document.getElementById('detailInsider').innerHTML = insiderHtml;
+
+  // chart
+  const ctx = document.getElementById('detailChart').getContext('2d');
+  if(detailChartInstance) detailChartInstance.destroy();
+  detailChartInstance = new Chart(ctx, {
+    type:'line',
+    data:{
+      labels: r.datesForChart,
+      datasets:[
+        {label:'Close', data:r.closesForChart, borderColor:'#1f6feb', backgroundColor:'transparent', pointRadius:0, borderWidth:2, tension:0.15},
+        {label:'SMA20', data:r.smaSeries, borderColor:'#d97706', backgroundColor:'transparent', pointRadius:0, borderWidth:1.5, borderDash:[4,3], tension:0.15},
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:true, labels:{boxWidth:10, font:{size:11}}}},
+      scales:{ x:{ticks:{maxTicksLimit:6, font:{size:10}}}, y:{ticks:{font:{size:10}}} }
+    }
+  });
+
+  // risk calc prefill
+  document.getElementById('calcEntry').value = r.price.toFixed(2);
+  const suggestedStop = r.direction==='Bullish' ? (r.price - 1.5*(r.atr||r.price*0.02)) : (r.price + 1.5*(r.atr||r.price*0.02));
+  document.getElementById('calcStop').value = suggestedStop.toFixed(2);
+  runCalc();
+}
+
+function runCalc(){
+  const acct = parseFloat(document.getElementById('calcAccount').value)||0;
+  const riskPct = parseFloat(document.getElementById('calcRisk').value)||0;
+  const entry = parseFloat(document.getElementById('calcEntry').value)||0;
+  const stop = parseFloat(document.getElementById('calcStop').value)||0;
+  const riskDollars = acct*riskPct/100;
+  const perShareRisk = Math.abs(entry-stop);
+  const shares = perShareRisk>0 ? Math.floor(riskDollars/perShareRisk) : 0;
+  const posValue = shares*entry;
+  const posPct = acct>0 ? (posValue/acct*100) : 0;
+  document.getElementById('calcResult').innerHTML = perShareRisk>0 ?
+    `Risking <b>$${fmtNum(riskDollars)}</b> (${fmtNum(riskPct)}% of account) at <b>$${fmtNum(perShareRisk)}</b>/share risk &rarr;
+     buy/short <b>${shares} shares</b> (~$${fmtNum(posValue)}, ${fmtNum(posPct)}% of account).` :
+    `Enter an entry and stop price that differ to size the position.`;
+}
+['calcAccount','calcRisk','calcEntry','calcStop'].forEach(id=>{
+  document.addEventListener('input', e=>{ if(e.target && e.target.id===id) runCalc(); });
+});
+
+/* ============================= CUSTOM TICKERS ============================= */
+function renderChips(){
+  const el = document.getElementById('customChips');
+  el.innerHTML = state.extraTickers.map(t=>`<span class="chip">${t}<span class="x" onclick="removeTicker('${t}')">&times;</span></span>`).join('');
+}
+function addCustomTickers(){
+  const inp = document.getElementById('customTickers');
+  const parts = inp.value.split(',').map(s=>s.trim().toUpperCase()).filter(s=>/^[A-Z.\-]{1,6}$/.test(s));
+  parts.forEach(p=>{ if(!state.extraTickers.includes(p)) state.extraTickers.push(p); });
+  inp.value='';
+  localStorage.setItem('sc_extra_tickers', JSON.stringify(state.extraTickers));
+  renderChips();
+}
+function removeTicker(t){
+  state.extraTickers = state.extraTickers.filter(x=>x!==t);
+  localStorage.setItem('sc_extra_tickers', JSON.stringify(state.extraTickers));
+  renderChips();
+}
+
+/* ============================= INIT (load cached results if any) ============================= */
+function saveApiKey(){
+  const v = document.getElementById('apiKeyInput').value.trim();
+  localStorage.setItem('fmp_api_key', v);
+  setStatus(v ? 'API key saved in this browser.' : 'API key cleared.');
+}
+(function init(){
+  renderChips();
+  const k = getApiKey();
+  if(k) document.getElementById('apiKeyInput').value = k;
+  if(!k){
+    document.getElementById('settingsDetails').open = true;
+    setStatus('First run: paste your free FMP API key (financialmodelingprep.com \u2192 Dashboard \u2192 API Keys), click Save, then Run Scan.');
+  }
+  const cached = localStorage.getItem('sc_last_rows');
+  const cachedTime = localStorage.getItem('sc_last_scan_time');
+  if(cached){
+    try{
+      state.rows = JSON.parse(cached);
+      document.getElementById('emptyState').style.display='none';
+      renderAll();
+      document.getElementById('lastScanLine').textContent = 'Last scan: ' + new Date(cachedTime).toLocaleString() + ' (cached — click Refresh Scan for live data)';
+      document.getElementById('scanBtn').textContent = 'Refresh Scan';
+    }catch(e){ /* ignore corrupt cache */ }
+  }
+})();
+</script>
+</body>
+</html>
